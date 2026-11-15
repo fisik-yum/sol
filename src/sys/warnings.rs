@@ -39,3 +39,5 @@ impl<'src> Error<'src> {
         return Self::GlobalError(msg);
     }
 }
+
+impl std::error::Error for Error<'_> {}
