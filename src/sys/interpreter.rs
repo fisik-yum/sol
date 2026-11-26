@@ -3,14 +3,12 @@ use crate::sys::warnings::Error;
 use crate::sys::{stdlib, transforms};
 use std::collections::HashMap;
 use std::fmt::Display;
-use talm::aks::{Carry, StandardAkshara};
-use talm::unit::Mathrai;
-
+use unitsol;
 pub enum Op {
-    TAL(usize),
-    NAD(Mathrai),
+    TAL(u64),
+    NAD(unitsol::Matrai),
     FN(String),
-    BLOCK(Mathrai),
+    BLOCK(unitsol::Matrai),
     INSPECT(String),
     RESET,
 }
@@ -39,17 +37,17 @@ impl<'p> Pipeline<'p> {
     pub fn to_bytecode(
         &self,
         root: ASTNode<'p>,
-    ) -> Result<(Vec<Op>, HashMap<&'p str, Mathrai>), Error<'p>> {
+    ) -> Result<(Vec<Op>, HashMap<&'p str, unitsol::Matrai>), Error<'p>> {
         let mut ops: Vec<Op> = vec![];
         let mut children = root.get_children().iter().peekable();
-        let mut memo: HashMap<&'p str, Mathrai> = HashMap::new();
+        let mut memo: HashMap<&'p str, unitsol::Matrai> = HashMap::new();
         while let Some(node) = children.next() {
             match node {
                 ASTNode::Tal(u) => {
                     ops.push(Op::TAL(*u));
                 }
                 ASTNode::Nad(u) => {
-                    ops.push(Op::NAD(Mathrai(*u)));
+                    ops.push(Op::NAD(*u));
                 }
                 ASTNode::Inspect(s) => {
                     ops.push(Op::INSPECT(s.to_string()));
@@ -60,11 +58,11 @@ impl<'p> Pipeline<'p> {
                 }
                 ASTNode::Figure(u) => {
                     // consolidate into one block
-                    let mut c = Mathrai(*u);
+                    let mut c: unitsol::Matrai = *u;
                     while let Some(node) = children.peek() {
                         match node {
                             ASTNode::Figure(u) => {
-                                c = c + Mathrai(*u);
+                                c = c + u;
                                 children.next();
                             }
                             _ => break,
@@ -86,33 +84,27 @@ impl<'p> Pipeline<'p> {
 }
 
 pub struct Environment<'src> {
-    memory: HashMap<&'src str, Mathrai>,
+    memory: HashMap<&'src str, unitsol::Matrai>,
     pub running_count: ExecutionResult,
-    pub nadai: Mathrai,
-    talam: Option<usize>,
+    pub nadai: unitsol::Matrai,
+    talam: Option<u64>,
 }
 impl<'src> Environment<'src> {
     pub fn new() -> Self {
         Self {
             memory: HashMap::new(),
-            running_count: ExecutionResult::new(
-                Mathrai(0),
-                StandardAkshara::from_mathrai(Mathrai(0), Mathrai(4)),
-            ),
-            nadai: Mathrai(4),
+            running_count: ExecutionResult::new(0, unitsol::Aksara::zero()),
+            nadai: 4u64,
             talam: None,
         }
     }
-    pub fn ingest_memory(&mut self, mem: HashMap<&'src str, Mathrai>) {
+    pub fn ingest_memory(&mut self, mem: HashMap<&'src str, unitsol::Matrai>) {
         self.memory.extend(mem);
     }
     pub fn execute(&mut self, ops: Vec<Op>) -> Result<(ExecutionResult, Vec<String>), Error<'src>> {
         let mut tape = ops.iter();
-        let mut aks = StandardAkshara {
-            count: 0,
-            edam: Carry { num: 0, den: 4 },
-        };
-        let mut mat = Mathrai(0);
+        let mut aks = unitsol::Aksara::zero();
+        let mut mat: unitsol::Matrai = 0;
         let mut fields: Vec<String> = vec![];
         while let Some(op) = tape.next() {
             match op {
@@ -128,13 +120,13 @@ impl<'src> Environment<'src> {
                 Op::BLOCK(u) => {
                     self.chk_tal_def()?;
                     mat = mat + *u;
-                    aks = aks + StandardAkshara::from_mathrai(*u, self.nadai)
+                    aks = aks + unitsol::Aksara::from_matrai(*u, self.nadai)
                 }
                 Op::FN(s) => {
                     self.chk_tal_def()?;
                     if let Some(u) = self.memory.get(s.as_str()) {
                         mat = mat + *u;
-                        aks = aks + StandardAkshara::from_mathrai(*u, self.nadai)
+                        aks = aks + unitsol::Aksara::from_matrai(*u, self.nadai)
                     } else {
                         return Err(Error::environment(format!("undefined seq: {}", s)));
                     }
@@ -162,11 +154,11 @@ impl<'src> Environment<'src> {
     }
 }
 pub struct ExecutionResult {
-    mat: Mathrai,
-    aks: StandardAkshara,
+    mat: unitsol::Matrai,
+    aks: unitsol::Aksara,
 }
 impl ExecutionResult {
-    pub fn new(mat: Mathrai, aks: StandardAkshara) -> Self {
+    pub fn new(mat: unitsol::Matrai, aks: unitsol::Aksara) -> Self {
         Self { mat, aks }
     }
     pub fn add(&mut self, rhs: Self) {
@@ -177,14 +169,19 @@ impl ExecutionResult {
 impl Default for ExecutionResult {
     fn default() -> Self {
         Self {
-            mat: Mathrai(0),
-            aks: StandardAkshara::from_mathrai(Mathrai(0), Mathrai(4)),
+            mat: 0,
+            aks: unitsol::Aksara::zero(),
         }
     }
 }
 
 impl Display for ExecutionResult {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} | {}", self.mat, self.aks)
+        write!(
+            f,
+            "{} | {}",
+            unitsol::util::format_matrai(self.mat),
+            self.aks
+        )
     }
 }

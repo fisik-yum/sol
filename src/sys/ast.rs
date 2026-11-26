@@ -1,11 +1,11 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ASTNode<'t> {
     Root(Vec<Self>),
-    Tal(usize),
-    Nad(usize),
+    Tal(u64),
+    Nad(u64),
     Sequence(&'t str, Vec<Self>),
     FnCall(&'t str),
-    Figure(usize),
+    Figure(u64),
 
     Reset,
     Inspect(&'t str),

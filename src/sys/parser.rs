@@ -48,7 +48,7 @@ pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<ASTNode<'p>, Error<'p>> {
 fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
-        let val: usize = span.text().parse().unwrap(); // TODO: remove unwrap
+        let val: u64 = span.text().parse().unwrap(); // TODO: remove unwrap
         return Ok(ASTNode::Tal(val));
     }
     return Err(fallback_error(iter));
@@ -56,7 +56,7 @@ fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Erro
 fn parse_nad<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
-        let val: usize = span.text().parse().unwrap(); // TODO: remove unwrap
+        let val: u64 = span.text().parse().unwrap(); // TODO: remove unwrap
         return Ok(ASTNode::Nad(val));
     }
     return Err(fallback_error(iter));
@@ -64,7 +64,7 @@ fn parse_nad<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Erro
 
 fn parse_fig<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
-        let val: usize = span.text().parse().unwrap();
+        let val: u64 = span.text().parse().unwrap();
         return Ok(ASTNode::Figure(val));
     }
     return Err(fallback_error(iter));

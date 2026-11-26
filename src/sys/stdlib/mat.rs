@@ -1,15 +1,13 @@
 use std::{collections::HashMap, rc::Rc};
 
 use crate::sys::{ast::ASTNode, warnings::Error};
-use talm::unit::Mathrai;
-
 pub fn count_m<'p>(
     root: &ASTNode<'p>,
     symbols: Rc<HashMap<&'p str, Rc<ASTNode<'p>>>>,
-) -> Result<Mathrai, Error<'p>> {
-    let mut res = Mathrai(0);
+) -> Result<u64, Error<'p>> {
+    let mut res = 0;
     match root {
-        ASTNode::Figure(u) => return Ok(Mathrai(*u)),
+        ASTNode::Figure(u) => return Ok(*u),
         ASTNode::FnCall(s) => {
             let target_node = symbols.get(s).unwrap();
             res = res + seq_count_m(&target_node)?;
@@ -20,15 +18,15 @@ pub fn count_m<'p>(
             }
         }
         ASTNode::Sequence(_, _) => {
-            return Ok(Mathrai(0));
+            return Ok(0);
         }
-        _ => res = Mathrai(0),
+        _ => res = 0,
     }
     Ok(res)
 }
 
-pub fn seq_count_m<'p>(head: &ASTNode<'p>) -> Result<Mathrai, Error<'p>> {
-    let mut res: usize = 0;
+pub fn seq_count_m<'p>(head: &ASTNode<'p>) -> Result<u64, Error<'p>> {
+    let mut res: u64= 0;
 
     match head {
         ASTNode::Sequence(_s, children) => {
@@ -42,7 +40,7 @@ pub fn seq_count_m<'p>(head: &ASTNode<'p>) -> Result<Mathrai, Error<'p>> {
                     }
                 }
             }
-            Ok(Mathrai(res))
+            Ok(res)
         }
         _ => {
             return Err(Error::global(

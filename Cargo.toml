@@ -9,5 +9,5 @@ panic = "deny"
 anyhow = "1.0.104"
 clap = { version = "4.6.6", features = ["derive"] }
 rustyline = "18.0.1"
-talm = { git = "https://github.com/fisik-yum/talm.git"}
+unitsol = { git = "https://github.com/fisik-yum/unitsol.git"}
 
