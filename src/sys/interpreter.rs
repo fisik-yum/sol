@@ -1,17 +1,9 @@
 use crate::sys::ast::ASTNode;
 use crate::sys::warnings::Error;
-use crate::sys::{stdlib, transforms};
+use crate::sys::{parser::Op, transforms};
 use std::collections::HashMap;
 use std::fmt::Display;
 use unitsol;
-pub enum Op {
-    TAL(u64),
-    NAD(unitsol::Matrai),
-    FN(String),
-    BLOCK(unitsol::Matrai),
-    INSPECT(String),
-    RESET,
-}
 
 pub struct Pipeline<'p> {
     transform_path: Vec<&'p dyn transforms::Transform>,
@@ -33,53 +25,6 @@ impl<'p> Pipeline<'p> {
             input = stage.mutate(input).unwrap();
         }
         Ok(input)
-    }
-    pub fn to_bytecode(
-        &self,
-        root: ASTNode<'p>,
-    ) -> Result<(Vec<Op>, HashMap<&'p str, unitsol::Matrai>), Error<'p>> {
-        let mut ops: Vec<Op> = vec![];
-        let mut children = root.get_children().iter().peekable();
-        let mut memo: HashMap<&'p str, unitsol::Matrai> = HashMap::new();
-        while let Some(node) = children.next() {
-            match node {
-                ASTNode::Tal(u) => {
-                    ops.push(Op::TAL(*u));
-                }
-                ASTNode::Nad(u) => {
-                    ops.push(Op::NAD(*u));
-                }
-                ASTNode::Inspect(s) => {
-                    ops.push(Op::INSPECT(s.to_string()));
-                }
-                ASTNode::Sequence(s, _) => {
-                    let c = stdlib::mat::seq_count_m(node)?;
-                    memo.insert(s, c);
-                }
-                ASTNode::Figure(u) => {
-                    // consolidate into one block
-                    let mut c: unitsol::Matrai = *u;
-                    while let Some(node) = children.peek() {
-                        match node {
-                            ASTNode::Figure(u) => {
-                                c = c + u;
-                                children.next();
-                            }
-                            _ => break,
-                        }
-                    }
-                    ops.push(Op::BLOCK(c));
-                }
-                ASTNode::FnCall(s) => {
-                    ops.push(Op::FN(s.to_string()));
-                }
-                ASTNode::Reset => {
-                    ops.push(Op::RESET);
-                }
-                _ => {}
-            }
-        }
-        Ok((ops, memo))
     }
 }
 

@@ -34,10 +34,10 @@ impl<'e> REPL<'e> {
                     let _ = self.editor.add_history_entry(read.as_str());
                     let leaked_str: &'static str = Box::leak(read.into_boxed_str());
                     let tokens = tokenize::Tokenizer::from(leaked_str);
-                    let ast = parse(tokens)?;
-                    let result = self.pipeline.to_bytecode(ast)?;
-                    self.environment.ingest_memory(result.1);
-                    match self.environment.execute(result.0) {
+                    let (code,mem)= parse(tokens)?;
+                    //let result = self.pipeline.to_bytecode(ast)?;
+                    self.environment.ingest_memory(mem);
+                    match self.environment.execute(code) {
                         Ok((res, fields)) => {
                             for f in fields {
                                 println!("{}", f)

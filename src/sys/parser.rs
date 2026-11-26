@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::iter::Peekable;
 
 use crate::sys::tokenize::{Token, Tokenizer};
@@ -10,11 +11,14 @@ pub enum Op {
     INSPECT(String),
     RESET,
 }
-pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<Vec<Op>, Error<'p>> {
+pub fn parse<'src>(
+    tokenizer: Tokenizer<'src>,
+) -> Result<(Vec<Op>, HashMap<&'src str, unitsol::Matrai>), Error<'src>> {
     // builds an AST object
     let mut tok_stream = tokenizer.peekable();
     let iter = tok_stream.by_ref();
     let mut tape: Vec<Op> = vec![];
+    let mut mem: HashMap<&'src str, unitsol::Matrai> = HashMap::new();
     // gap tracking
     let mut in_gap = false;
 
@@ -27,7 +31,8 @@ pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<Vec<Op>, Error<'p>> {
                 tape.push(parse_nad(iter)?);
             }
             Token::Seq => {
-                tape.push(parse_seq(iter)?);
+                let (lit, val) = parse_seq(iter)?;
+                mem.insert(lit, val);
             }
             Token::Literal => {
                 tape.push(parse_fcl(iter)?);
@@ -56,7 +61,7 @@ pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<Vec<Op>, Error<'p>> {
             _ => {}
         }
     }
-    Ok(tape)
+    Ok((tape, mem))
 }
 
 fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
@@ -98,7 +103,7 @@ fn parse_ins<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     }
     return Err(fallback_error(iter));
 }
-fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
+fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<(&'p str, u64), Error<'p>> {
     iter.next();
     // TODO: reorg into less bp
     if let Some(mark) = iter.next_if(|x| x.is(Token::Literal)) {
@@ -107,7 +112,7 @@ fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
             while let Some(span) = iter.peek() {
                 if span.text() == "}" && span.is(Token::Control) {
                     iter.next();
-                    return Ok(Op::BLOCK(seq));
+                    return Ok((mark.text(), seq));
                 } else if span.text() == "{" && span.is(Token::Control) {
                     return Err(Error::parser(*span));
                 }
@@ -115,6 +120,8 @@ fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
                     Token::Figure => {
                         let val: u64 = span.text().parse().unwrap();
                         seq += val;
+                        // NOTE: do we need?
+                        iter.next();
                     }
                     Token::Control => {
                         // filters to only gap () syntactic sugar, so we don't care

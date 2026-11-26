@@ -19,7 +19,6 @@ struct Args {
         help = "interactive mode"
     )]
     repl: bool,
-
     // print tree
     /*
     #[arg(
@@ -64,11 +63,14 @@ fn main() -> Result<()> {
     let mut env = sys::interpreter::Environment::new();
 
     // ARG HANDLING CODE
+    /*
     if args.tree {
         let _ = tree.prettyprint();
     }
+    */
 
-    let (code, mem) = pipe.to_bytecode(tree).unwrap();
+    //let (code, mem) = pipe.to_bytecode(tree).unwrap();
+    let (code,mem) = tree;
     env.ingest_memory(mem);
     let (res, fields) = env.execute(code).unwrap();
     for f in fields {
