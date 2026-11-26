@@ -9,7 +9,7 @@ use sol::sys::warnings::Error;
 pub struct REPL<'e> {
     editor: rustyline::Editor<(), MemHistory>,
     environment: Environment<'e>,
-    pipeline: Pipeline<'e>,
+    pipeline: Pipeline,
     //  running: ExecutionResult,
 }
 
@@ -34,8 +34,8 @@ impl<'e> REPL<'e> {
                     let _ = self.editor.add_history_entry(read.as_str());
                     let leaked_str: &'static str = Box::leak(read.into_boxed_str());
                     let tokens = tokenize::Tokenizer::from(leaked_str);
-                    let (code,mem)= parse(tokens)?;
-                    //let result = self.pipeline.to_bytecode(ast)?;
+                    let (mut code, mem) = parse(tokens)?;
+                    code = self.pipeline.ingest(code);
                     self.environment.ingest_memory(mem);
                     match self.environment.execute(code) {
                         Ok((res, fields)) => {

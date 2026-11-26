@@ -14,9 +14,9 @@ pub enum Op {
 pub fn parse<'src>(
     tokenizer: Tokenizer<'src>,
 ) -> Result<(Vec<Op>, HashMap<&'src str, unitsol::Matrai>), Error<'src>> {
-    // builds an AST object
     let mut tok_stream = tokenizer.peekable();
     let iter = tok_stream.by_ref();
+    // builds the bytecode "tape"
     let mut tape: Vec<Op> = vec![];
     let mut mem: HashMap<&'src str, unitsol::Matrai> = HashMap::new();
     // gap tracking

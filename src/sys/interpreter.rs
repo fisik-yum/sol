@@ -1,30 +1,29 @@
-use crate::sys::ast::ASTNode;
 use crate::sys::warnings::Error;
 use crate::sys::{parser::Op, transforms};
 use std::collections::HashMap;
 use std::fmt::Display;
 use unitsol;
 
-pub struct Pipeline<'p> {
-    transform_path: Vec<&'p dyn transforms::Transform>,
+pub struct Pipeline {
+    transform_path: Vec<Box<dyn transforms::Transform>>,
 }
 
-impl<'p> Pipeline<'p> {
+impl Pipeline {
     pub fn new() -> Self {
         Self {
             transform_path: vec![],
         }
     }
 
-    pub fn add_stage(&mut self, stage: &'p dyn transforms::Transform) {
+    pub fn add_stage(&mut self, stage: Box<dyn transforms::Transform>) {
         self.transform_path.push(stage);
     }
 
-    pub fn ingest(&self, mut input: ASTNode<'p>) -> Result<ASTNode<'p>, Error<'p>> {
+    pub fn ingest(&self, mut input: Vec<Op>) -> Vec<Op> {
         for stage in self.transform_path.as_slice() {
             input = stage.mutate(input).unwrap();
         }
-        Ok(input)
+        input
     }
 }
 

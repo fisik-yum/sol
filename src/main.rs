@@ -19,16 +19,6 @@ struct Args {
         help = "interactive mode"
     )]
     repl: bool,
-    // print tree
-    /*
-    #[arg(
-        short = 't',
-        long = "tree",
-        default_value_t = false,
-        help = "print parse tree (debug)"
-    )]
-    tree: bool,
-    */
 }
 fn main() -> Result<()> {
     let args = Args::parse();
@@ -59,18 +49,11 @@ fn main() -> Result<()> {
     };
 
     let mut pipe = Pipeline::new();
-    pipe.add_stage(&transforms::RemoveInteractive);
+    pipe.add_stage(Box::new(transforms::RemoveInteractive));
     let mut env = sys::interpreter::Environment::new();
 
-    // ARG HANDLING CODE
-    /*
-    if args.tree {
-        let _ = tree.prettyprint();
-    }
-    */
-
-    //let (code, mem) = pipe.to_bytecode(tree).unwrap();
-    let (code,mem) = tree;
+    let (mut code, mem) = tree;
+    code = pipe.ingest(code);
     env.ingest_memory(mem);
     let (res, fields) = env.execute(code).unwrap();
     for f in fields {

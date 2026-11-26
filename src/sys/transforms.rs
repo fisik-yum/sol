@@ -1,7 +1,7 @@
-use crate::sys::{ast::ASTNode, warnings::Error};
+use crate::sys::{parser, warnings::Error};
 
 pub trait Transform {
-    fn mutate<'m>(&self, _root: ASTNode<'m>) -> Result<ASTNode<'m>, Error<'m>> {
+    fn mutate<'m>(&self, _root: Vec<parser::Op>) -> Result<Vec<parser::Op>, Error<'m>> {
         Err(Error::global("invalid transform".to_string()))
     }
 }
@@ -14,52 +14,11 @@ impl RemoveInteractive {
     }
 }
 impl Transform for RemoveInteractive {
-    fn mutate<'m>(&self, mut root: ASTNode<'m>) -> Result<ASTNode<'m>, Error<'m>> {
-        let filter: Vec<ASTNode> = root
-            .get_children()
-            .iter()
-            .cloned()
-            .filter(|n| !n.is_interactive())
-            .collect();
-        root.set_children(filter);
-        Ok(root)
-    }
-}
-
-pub struct KeepInteractive;
-impl KeepInteractive {
-    pub fn new() -> Self {
-        Self
-    }
-}
-impl Transform for KeepInteractive {
-    fn mutate<'m>(&self, mut root: ASTNode<'m>) -> Result<ASTNode<'m>, Error<'m>> {
-        let filter: Vec<ASTNode> = root
-            .get_children()
-            .iter()
-            .cloned()
-            .filter(|n| !n.is_interactive())
-            .collect();
-        root.set_children(filter);
-        Ok(root)
-    }
-}
-
-pub struct InteractiveMode;
-impl InteractiveMode {
-    pub fn new() -> Self {
-        Self
-    }
-}
-impl Transform for InteractiveMode {
-    fn mutate<'m>(&self, mut root: ASTNode<'m>) -> Result<ASTNode<'m>, Error<'m>> {
-        let filter: Vec<ASTNode> = root
-            .get_children()
-            .iter()
-            .cloned()
-            .filter(|n| matches!(n, ASTNode::Sequence(_, _)) || n.is_interactive())
-            .collect();
-        root.set_children(filter);
-        Ok(root)
+    fn mutate<'m>(&self, root: Vec<parser::Op>) -> Result<Vec<parser::Op>, Error<'m>> {
+        let f = root
+            .into_iter()
+            .filter(|op| !matches!(op, parser::Op::INSPECT(_) | parser::Op::RESET));
+        let ret: Vec<parser::Op> = f.collect();
+        Ok(ret)
     }
 }
