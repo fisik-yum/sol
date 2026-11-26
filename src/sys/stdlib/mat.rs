@@ -26,7 +26,7 @@ pub fn count_m<'p>(
 }
 
 pub fn seq_count_m<'p>(head: &ASTNode<'p>) -> Result<u64, Error<'p>> {
-    let mut res: u64= 0;
+    let mut res: u64 = 0;
 
     match head {
         ASTNode::Sequence(_s, children) => {

@@ -9,6 +9,8 @@ pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<ASTNode<'p>, Error<'p>> {
     let mut tok_stream = tokenizer.peekable();
     let iter = tok_stream.by_ref();
     let mut tree = ASTNode::Root(vec![]);
+    // gap tracking
+    let mut in_gap = false;
 
     while let Some(span) = iter.peek() {
         match span.token() {
@@ -35,9 +37,15 @@ pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<ASTNode<'p>, Error<'p>> {
                 iter.next();
             }
             Token::Control => {
-                // TODO: throw errors
-                return Err(Error::ParseError(*span));
-                //iter.next();
+                if span.text() == "(" && !in_gap {
+                    in_gap = !in_gap;
+                    iter.next();
+                } else if span.text() == ")" && in_gap {
+                    in_gap = !in_gap;
+                    iter.next();
+                } else {
+                    return Err(Error::ParseError(*span));
+                }
             }
             _ => {}
         }
