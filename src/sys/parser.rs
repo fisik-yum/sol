@@ -1,39 +1,45 @@
 use std::iter::Peekable;
 
-use crate::sys::ast::ASTNode;
 use crate::sys::tokenize::{Token, Tokenizer};
 use crate::sys::warnings::Error;
-
-pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<ASTNode<'p>, Error<'p>> {
+pub enum Op {
+    TAL(u64),
+    NAD(unitsol::Matrai),
+    FN(String),
+    BLOCK(unitsol::Matrai),
+    INSPECT(String),
+    RESET,
+}
+pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<Vec<Op>, Error<'p>> {
     // builds an AST object
     let mut tok_stream = tokenizer.peekable();
     let iter = tok_stream.by_ref();
-    let mut tree = ASTNode::Root(vec![]);
+    let mut tape: Vec<Op> = vec![];
     // gap tracking
     let mut in_gap = false;
 
     while let Some(span) = iter.peek() {
         match span.token() {
             Token::Tal => {
-                tree.insert_node(parse_tal(iter)?);
+                tape.push(parse_tal(iter)?);
             }
             Token::Nad => {
-                tree.insert_node(parse_nad(iter)?);
+                tape.push(parse_nad(iter)?);
             }
             Token::Seq => {
-                tree.insert_node(parse_seq(iter)?);
+                tape.push(parse_seq(iter)?);
             }
             Token::Literal => {
-                tree.insert_node(parse_fcl(iter)?);
+                tape.push(parse_fcl(iter)?);
             }
             Token::Figure => {
-                tree.insert_node(parse_fig(iter)?);
+                tape.push(parse_fig(iter)?);
             }
             Token::Inspect => {
-                tree.insert_node(parse_ins(iter)?);
+                tape.push(parse_ins(iter)?);
             }
             Token::Reset => {
-                tree.insert_node(ASTNode::Reset);
+                tape.push(Op::RESET);
                 iter.next();
             }
             Token::Control => {
@@ -50,64 +56,65 @@ pub fn parse<'p>(tokenizer: Tokenizer<'p>) -> Result<ASTNode<'p>, Error<'p>> {
             _ => {}
         }
     }
-    Ok(tree)
+    Ok(tape)
 }
 
-fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
+fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
         let val: u64 = span.text().parse().unwrap(); // TODO: remove unwrap
-        return Ok(ASTNode::Tal(val));
+        return Ok(Op::TAL(val));
     }
     return Err(fallback_error(iter));
 }
-fn parse_nad<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
+fn parse_nad<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
         let val: u64 = span.text().parse().unwrap(); // TODO: remove unwrap
-        return Ok(ASTNode::Nad(val));
+        return Ok(Op::NAD(val));
     }
     return Err(fallback_error(iter));
 }
 
-fn parse_fig<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
+fn parse_fig<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
         let val: u64 = span.text().parse().unwrap();
-        return Ok(ASTNode::Figure(val));
+        return Ok(Op::BLOCK(val));
     }
     return Err(fallback_error(iter));
 }
-fn parse_fcl<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
+fn parse_fcl<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     if let Some(span) = iter.next_if(|x| x.is(Token::Literal)) {
         let val: &str = span.text();
-        return Ok(ASTNode::FnCall(val));
+        return Ok(Op::FN(val.to_string()));
     }
     return Err(fallback_error(iter));
 }
-fn parse_ins<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
+fn parse_ins<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Literal)) {
         let val: &str = span.text();
-        return Ok(ASTNode::Inspect(val));
+        return Ok(Op::INSPECT(val.to_string()));
     }
     return Err(fallback_error(iter));
 }
-fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<ASTNode<'p>, Error<'p>> {
+fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     iter.next();
     // TODO: reorg into less bp
     if let Some(mark) = iter.next_if(|x| x.is(Token::Literal)) {
-        let mut seq = ASTNode::Sequence(mark.text(), vec![]);
+        let mut seq: u64 = 0; //ASTNode::Sequence(mark.text(), vec![]);
         if let Some(_) = iter.next_if(|x| x.is(Token::Control) && x.text() == "{") {
             while let Some(span) = iter.peek() {
                 if span.text() == "}" && span.is(Token::Control) {
                     iter.next();
-                    return Ok(seq);
+                    return Ok(Op::BLOCK(seq));
                 } else if span.text() == "{" && span.is(Token::Control) {
                     return Err(Error::parser(*span));
                 }
                 match span.token() {
                     Token::Figure => {
-                        seq.insert_node(parse_fig(iter)?);
+                        let val: u64 = span.text().parse().unwrap();
+                        seq += val;
                     }
                     Token::Control => {
                         // filters to only gap () syntactic sugar, so we don't care

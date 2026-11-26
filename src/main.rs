@@ -21,6 +21,7 @@ struct Args {
     repl: bool,
 
     // print tree
+    /*
     #[arg(
         short = 't',
         long = "tree",
@@ -28,6 +29,7 @@ struct Args {
         help = "print parse tree (debug)"
     )]
     tree: bool,
+    */
 }
 fn main() -> Result<()> {
     let args = Args::parse();
