@@ -1,51 +1,56 @@
+use crate::sys::parser::{self, Op};
+use crate::sys::tokenize;
+use crate::sys::transforms::Transform;
 use crate::sys::warnings::Error;
-use crate::sys::{parser::Op, transforms};
 use std::collections::HashMap;
 use std::fmt::Display;
 use unitsol;
 
-pub struct Pipeline {
-    transform_path: Vec<Box<dyn transforms::Transform>>,
-}
-
-impl Pipeline {
-    pub fn new() -> Self {
-        Self {
-            transform_path: vec![],
-        }
-    }
-
-    pub fn add_stage(&mut self, stage: Box<dyn transforms::Transform>) {
-        self.transform_path.push(stage);
-    }
-
-    pub fn ingest(&self, mut input: Vec<Op>) -> Vec<Op> {
-        for stage in self.transform_path.as_slice() {
-            input = stage.mutate(input).unwrap();
-        }
-        input
-    }
-}
-
 pub struct Environment<'src> {
     memory: HashMap<&'src str, unitsol::Matrai>,
+    pipeline: Vec<Box<dyn Transform>>,
     pub running_count: ExecutionResult,
     pub nadai: unitsol::Matrai,
-    talam: Option<u64>,
+    pub talam: Option<u64>,
 }
 impl<'src> Environment<'src> {
     pub fn new() -> Self {
         Self {
             memory: HashMap::new(),
+            pipeline: vec![],
             running_count: ExecutionResult::new(0, unitsol::Aksara::zero()),
             nadai: 4u64,
             talam: None,
         }
     }
+    pub fn add_transform(&mut self, stage: Box<dyn Transform>) {
+        self.pipeline.push(stage);
+    }
+
+    fn ingest(&self, mut input: Vec<Op>) -> Vec<Op> {
+        for stage in self.pipeline.as_slice() {
+            input = stage.mutate(input).unwrap();
+        }
+        input
+    }
+    /*
     pub fn ingest_memory(&mut self, mem: HashMap<&'src str, unitsol::Matrai>) {
         self.memory.extend(mem);
     }
-    pub fn execute(&mut self, ops: Vec<Op>) -> Result<(ExecutionResult, Vec<String>), Error<'src>> {
+    */
+    pub fn execute_str(
+        &mut self,
+        s: &'src str,
+    ) -> Result<(ExecutionResult, Vec<String>), Error<'src>> {
+        let tokens = tokenize::Tokenizer::from(s);
+        let mut ops = parser::parse(tokens, &mut self.memory)?;
+        ops = self.ingest(ops);
+        return self.execute_tape(ops);
+    }
+    pub fn execute_tape(
+        &mut self,
+        ops: Vec<Op>,
+    ) -> Result<(ExecutionResult, Vec<String>), Error<'src>> {
         let mut tape = ops.iter();
         let mut aks = unitsol::Aksara::zero();
         let mut mat: unitsol::Matrai = 0;
@@ -97,6 +102,7 @@ impl<'src> Environment<'src> {
         Ok(())
     }
 }
+#[derive(Clone, Copy)]
 pub struct ExecutionResult {
     mat: unitsol::Matrai,
     aks: unitsol::Aksara,

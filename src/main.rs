@@ -1,7 +1,6 @@
 use anyhow::{Context, Ok, Result};
 use clap::Parser;
-use sol::sys::interpreter::Pipeline;
-use sol::sys::{self, transforms};
+use sol::sys::transforms;
 mod repl;
 use std::time;
 use std::{fs, path::Path};
@@ -38,24 +37,15 @@ fn main() -> Result<()> {
     let f = fs::read(p).context("failed to read file")?;
     let t = String::from_utf8(f).context("failed to read file")?;
 
-    let tokens = sys::tokenize::Tokenizer::from(t.as_str());
-
-    let tree = match sys::parser::parse(tokens.clone()) {
+    let mut env = sol::Environment::new();
+    env.add_transform(Box::new(transforms::RemoveInteractive));
+    let (res, fields) = match env.execute_str(t.as_str()) {
         std::result::Result::Ok(tree) => tree,
         Err(e) => {
             eprintln!("{}", e);
             std::process::exit(1);
         }
     };
-
-    let mut pipe = Pipeline::new();
-    pipe.add_stage(Box::new(transforms::RemoveInteractive));
-    let mut env = sys::interpreter::Environment::new();
-
-    let (mut code, mem) = tree;
-    code = pipe.ingest(code);
-    env.ingest_memory(mem);
-    let (res, fields) = env.execute(code).unwrap();
     for f in fields {
         println!("{}", f);
     }

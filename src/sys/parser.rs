@@ -13,12 +13,13 @@ pub enum Op {
 }
 pub fn parse<'src>(
     tokenizer: Tokenizer<'src>,
-) -> Result<(Vec<Op>, HashMap<&'src str, unitsol::Matrai>), Error<'src>> {
+    mem: &mut HashMap<&'src str, unitsol::Matrai>,
+) -> Result<Vec<Op>, Error<'src>> {
     let mut tok_stream = tokenizer.peekable();
     let iter = tok_stream.by_ref();
     // builds the bytecode "tape"
     let mut tape: Vec<Op> = vec![];
-    let mut mem: HashMap<&'src str, unitsol::Matrai> = HashMap::new();
+    //let mut mem: HashMap<&'src str, unitsol::Matrai> = HashMap::new();
     // gap tracking
     let mut in_gap = false;
 
@@ -61,7 +62,7 @@ pub fn parse<'src>(
             _ => {}
         }
     }
-    Ok((tape, mem))
+    Ok(tape)
 }
 
 fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {

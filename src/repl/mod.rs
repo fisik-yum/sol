@@ -1,28 +1,21 @@
 use rustyline::error::ReadlineError;
 use rustyline::history::MemHistory;
 use rustyline::{Config, Editor};
-use sol::sys::interpreter::{Environment, Pipeline};
-use sol::sys::parser::parse;
-use sol::sys::tokenize;
+use sol::Environment;
 use sol::sys::warnings::Error;
 
 pub struct REPL<'e> {
     editor: rustyline::Editor<(), MemHistory>,
     environment: Environment<'e>,
-    pipeline: Pipeline,
-    //  running: ExecutionResult,
 }
 
 impl<'e> REPL<'e> {
     pub fn new() -> Self {
         let conf = Config::builder();
         let editor = Editor::with_history(conf.build(), MemHistory::new()).unwrap();
-        //pipeline.add_stage(&transforms::InteractiveMode);
         Self {
             editor,
             environment: Environment::new(),
-            pipeline: Pipeline::new(),
-            //         running: ExecutionResult::default(),
         }
     }
 
@@ -33,22 +26,12 @@ impl<'e> REPL<'e> {
                 Ok(read) => {
                     let _ = self.editor.add_history_entry(read.as_str());
                     let leaked_str: &'static str = Box::leak(read.into_boxed_str());
-                    let tokens = tokenize::Tokenizer::from(leaked_str);
-                    let (mut code, mem) = parse(tokens)?;
-                    code = self.pipeline.ingest(code);
-                    self.environment.ingest_memory(mem);
-                    match self.environment.execute(code) {
-                        Ok((res, fields)) => {
-                            for f in fields {
-                                println!("{}", f)
-                            }
-                            println!("current: {}", &res);
-                            self.environment.running_count.add(res);
-                        }
-                        Err(e) => {
-                            eprintln!("{:?}", e)
-                        }
+                    let (res, fields) = self.environment.execute_str(leaked_str)?;
+                    for f in fields {
+                        println!("{}", f)
                     }
+                    println!("current: {}", &res);
+                    self.environment.running_count.add(res);
                     println!("global: {}", self.environment.running_count);
                 }
                 Err(ReadlineError::Interrupted) => {
