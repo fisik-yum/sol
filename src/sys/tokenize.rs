@@ -16,6 +16,7 @@ pub enum Token {
     // "introspection" codes for interactive mode
     Reset,
     Inspect,
+    Delete,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -83,6 +84,7 @@ impl std::fmt::Display for Token {
 
             Self::Inspect => write!(f, "inspect"),
             Self::Reset => write!(f, "reset"),
+            Self::Delete => write!(f, "reset"),
         }
     }
 }
@@ -190,6 +192,7 @@ fn match_syntax_token<'a>(val: &'a str) -> Token {
         "nad" => Token::Nad,
         "rst" => Token::Reset,
         "ins" => Token::Inspect,
+        "del" => Token::Inspect,
         _ => Token::Literal,
     }
 }

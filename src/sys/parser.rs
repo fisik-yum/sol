@@ -10,7 +10,15 @@ pub enum Op {
     BLOCK(unitsol::Matrai),
     INSPECT(String),
     RESET,
+    DELETE(String),
 }
+
+impl Op {
+    pub fn is_interactive(&self)->bool{
+        return matches!(self,Op::INSPECT(_)|Op::RESET|Op::DELETE(_))
+    }
+}
+
 pub fn parse<'src>(
     tokenizer: Tokenizer<'src>,
     mem: &mut HashMap<&'src str, unitsol::Matrai>,

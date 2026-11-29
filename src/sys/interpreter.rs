@@ -89,6 +89,16 @@ impl<'src> Interpreter<'src> {
                     self.running_count = ExecutionResult::default();
                     fields.push("reset running count".to_string());
                 }
+                Op::DELETE(s) => {
+                    if let Some(_) = self.memory.remove_entry(s.as_str()) {
+                        fields.push(format!("removed symbol: {}", s));
+                    } else {
+                        return Err(Error::GlobalError(format!(
+                            "failed to remove symbol: {}",
+                            s
+                        )));
+                    }
+                }
             }
         }
         return Ok((ExecutionResult::new(mat, aks), fields));
@@ -98,6 +108,10 @@ impl<'src> Interpreter<'src> {
             return Err(Error::EnvironmentError("undefined tal".to_string()));
         }
         Ok(())
+    }
+
+    pub fn running_ava(&self) -> unitsol::Avartana {
+        return self.running_count.aks / unitsol::Talam::new(self.talam.unwrap());
     }
 }
 #[derive(Clone, Copy)]

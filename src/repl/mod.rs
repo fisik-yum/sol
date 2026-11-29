@@ -33,6 +33,7 @@ impl<'e> REPL<'e> {
                     println!("current: {}", &res);
                     self.environment.running_count.add(res);
                     println!("global: {}", self.environment.running_count);
+                    println!("ava: {}", self.environment.running_ava());
                 }
                 Err(ReadlineError::Interrupted) => {
                     println!("CTRL-C");
