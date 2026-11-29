@@ -19,7 +19,6 @@ pub fn parse<'src>(
     let iter = tok_stream.by_ref();
     // builds the bytecode "tape"
     let mut tape: Vec<Op> = vec![];
-    //let mut mem: HashMap<&'src str, unitsol::Matrai> = HashMap::new();
     // gap tracking
     let mut in_gap = false;
 

@@ -37,7 +37,7 @@ fn main() -> Result<()> {
     let f = fs::read(p).context("failed to read file")?;
     let t = String::from_utf8(f).context("failed to read file")?;
 
-    let mut env = sol::Environment::new();
+    let mut env = sol::Interpreter::new();
     env.add_transform(Box::new(transforms::RemoveInteractive));
     let (res, fields) = match env.execute_str(t.as_str()) {
         std::result::Result::Ok(tree) => tree,

@@ -6,14 +6,14 @@ use std::collections::HashMap;
 use std::fmt::Display;
 use unitsol;
 
-pub struct Environment<'src> {
+pub struct Interpreter<'src> {
     memory: HashMap<&'src str, unitsol::Matrai>,
     pipeline: Vec<Box<dyn Transform>>,
     pub running_count: ExecutionResult,
     pub nadai: unitsol::Matrai,
     pub talam: Option<u64>,
 }
-impl<'src> Environment<'src> {
+impl<'src> Interpreter<'src> {
     pub fn new() -> Self {
         Self {
             memory: HashMap::new(),
@@ -33,11 +33,9 @@ impl<'src> Environment<'src> {
         }
         input
     }
-    /*
-    pub fn ingest_memory(&mut self, mem: HashMap<&'src str, unitsol::Matrai>) {
-        self.memory.extend(mem);
+    pub fn add_memory(&mut self, k: &'src str, v: unitsol::Matrai) {
+        self.memory.insert(k, v);
     }
-    */
     pub fn execute_str(
         &mut self,
         s: &'src str,

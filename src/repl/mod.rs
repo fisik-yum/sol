@@ -1,12 +1,12 @@
 use rustyline::error::ReadlineError;
 use rustyline::history::MemHistory;
 use rustyline::{Config, Editor};
-use sol::Environment;
+use sol::Interpreter;
 use sol::sys::warnings::Error;
 
 pub struct REPL<'e> {
     editor: rustyline::Editor<(), MemHistory>,
-    environment: Environment<'e>,
+    environment: Interpreter<'e>,
 }
 
 impl<'e> REPL<'e> {
@@ -15,7 +15,7 @@ impl<'e> REPL<'e> {
         let editor = Editor::with_history(conf.build(), MemHistory::new()).unwrap();
         Self {
             editor,
-            environment: Environment::new(),
+            environment: Interpreter::new(),
         }
     }
 
