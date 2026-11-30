@@ -8,6 +8,6 @@ panic = "deny"
 [dependencies]
 anyhow = "1.0.104"
 clap = { version = "4.6.6", features = ["derive"] }
-rustyline = "18.0.1"
+reedline = "0.53.0"
 unitsol = { git = "https://github.com/fisik-yum/unitsol.git"}
 

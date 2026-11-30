@@ -7,8 +7,8 @@ use std::{fs, path::Path};
 #[derive(Parser, Debug)]
 #[command(version, about="Interpreter for Carnatic Percussion sequences", long_about = None)]
 struct Args {
-    #[arg(short = 'f', default_value_t="".to_string(),long = "file")]
-    f: String,
+    #[arg(short = 'f', long = "file")]
+    f: Option<String>,
 
     // open repl
     #[arg(
@@ -21,37 +21,58 @@ struct Args {
 }
 fn main() -> Result<()> {
     let args = Args::parse();
-    // no args
-
     // args handling
-    if args.repl {
-        let mut rep = repl::REPL::new();
-        if let Err(e) = rep.run() {
-            eprintln!("{:?}", e);
+    match (args.f, args.repl) {
+        (Some(file_name), true) => {
+            let mut env = sol::Interpreter::new();
+            let p = Path::new(file_name.as_str());
+            let file_content = fs::read(p).context("failed to read file")?;
+            if let Err(e) = env.execute_str(
+                str::from_utf8(file_content.as_slice()).context("failed to read file contents")?,
+            ) {
+                eprintln!("{}", e);
+                std::process::exit(1);
+            }
+            let mut rep = repl::REPL::new(env);
+            if let Err(e) = rep.run() {
+                eprintln!("{:?}", e);
+            }
+            return Ok(());
         }
-        return Ok(());
-    }
-    let p = Path::new(args.f.as_str());
-    let start = time::Instant::now();
+        (Some(file_name), false) => {
+            let start = time::Instant::now();
+            let mut env = sol::Interpreter::new();
+            env.add_transform(Box::new(transforms::RemoveInteractive));
+            let p = Path::new(file_name.as_str());
+            let file_content = fs::read(p).context("failed to read file")?;
 
-    let f = fs::read(p).context("failed to read file")?;
-    let t = String::from_utf8(f).context("failed to read file")?;
-
-    let mut env = sol::Interpreter::new();
-    env.add_transform(Box::new(transforms::RemoveInteractive));
-    let (res, fields) = match env.execute_str(t.as_str()) {
-        std::result::Result::Ok(tree) => tree,
-        Err(e) => {
-            eprintln!("{}", e);
-            std::process::exit(1);
+            let res = match env.execute_str(
+                str::from_utf8(file_content.as_slice()).context("failed to read file contents")?,
+            ) {
+                std::result::Result::Ok(tree) => tree,
+                Err(e) => {
+                    eprintln!("{}", e);
+                    std::process::exit(1);
+                }
+            };
+            println!("{}", res);
+            let duration = (time::Instant::now() - start).as_micros();
+            println!(
+                "finished executing {} in {} microseconds",
+                file_name, duration
+            );
+            return Ok(());
         }
-    };
-    for f in fields {
-        println!("{}", f);
+        (None, true) => {
+            let env = sol::Interpreter::new();
+            let mut rep = repl::REPL::new(env);
+            if let Err(e) = rep.run() {
+                eprintln!("{:?}", e);
+            }
+            return Ok(());
+        }
+        _ => {
+            return Ok(());
+        }
     }
-    println!("{}", res);
-    let duration = (time::Instant::now() - start).as_micros();
-    println!("finished executing {} in {} microseconds", args.f, duration);
-
-    return Ok(());
 }

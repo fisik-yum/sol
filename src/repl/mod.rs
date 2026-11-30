@@ -1,49 +1,40 @@
-use rustyline::error::ReadlineError;
-use rustyline::history::MemHistory;
-use rustyline::{Config, Editor};
+use reedline::{DefaultPrompt, Reedline, Signal};
 use sol::Interpreter;
 use sol::sys::warnings::Error;
 
 pub struct REPL<'e> {
-    editor: rustyline::Editor<(), MemHistory>,
-    environment: Interpreter<'e>,
+    engine: Reedline,
+    interpreter: Interpreter<'e>,
 }
 
 impl<'e> REPL<'e> {
-    pub fn new() -> Self {
-        let conf = Config::builder();
-        let editor = Editor::with_history(conf.build(), MemHistory::new()).unwrap();
+    pub fn new(interpreter: Interpreter<'e>) -> Self {
         Self {
-            editor,
-            environment: Interpreter::new(),
+            engine: Reedline::create(),
+            interpreter,
         }
     }
 
     pub fn run(&mut self) -> Result<(), Error<'e>> {
+        let prompt = DefaultPrompt::default();
         loop {
-            let readline = self.editor.readline("#>>>  ");
-            match readline {
-                Ok(read) => {
-                    let _ = self.editor.add_history_entry(read.as_str());
+            let sig = self.engine.read_line(&prompt);
+            match sig {
+                Ok(Signal::Success(read)) => {
                     let leaked_str: &'static str = Box::leak(read.into_boxed_str());
-                    let (res, fields) = self.environment.execute_str(leaked_str)?;
-                    for f in fields {
-                        println!("{}", f)
+                    if let Err(e) = self.interpreter.execute_str(leaked_str) {
+                        eprintln!("{:?}", e);
                     }
-                    println!("current: {}", &res);
-                    self.environment.running_count.add(res);
-                    println!("global: {}", self.environment.running_count);
-                    println!("ava: {}", self.environment.running_ava());
                 }
-                Err(ReadlineError::Interrupted) => {
+                Ok(Signal::CtrlC(_)) => {
                     println!("CTRL-C");
                     break;
                 }
-                Err(ReadlineError::Eof) => {
+                Ok(Signal::CtrlD) => {
                     println!("CTRL-D");
                     break;
                 }
-                Err(err) => {
+                err => {
                     println!("Error: {:?}", err);
                     break;
                 }

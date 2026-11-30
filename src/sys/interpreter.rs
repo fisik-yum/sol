@@ -4,6 +4,7 @@ use crate::sys::transforms::Transform;
 use crate::sys::warnings::Error;
 use std::collections::HashMap;
 use std::fmt::Display;
+use std::io::Write;
 use unitsol;
 
 pub struct Interpreter<'src> {
@@ -12,6 +13,7 @@ pub struct Interpreter<'src> {
     pub running_count: ExecutionResult,
     pub nadai: unitsol::Matrai,
     pub talam: Option<u64>,
+    stdout: std::io::Stdout,
 }
 impl<'src> Interpreter<'src> {
     pub fn new() -> Self {
@@ -21,6 +23,7 @@ impl<'src> Interpreter<'src> {
             running_count: ExecutionResult::new(0, unitsol::Aksara::zero()),
             nadai: 4u64,
             talam: None,
+            stdout: std::io::stdout(),
         }
     }
     pub fn add_transform(&mut self, stage: Box<dyn Transform>) {
@@ -36,23 +39,16 @@ impl<'src> Interpreter<'src> {
     pub fn add_memory(&mut self, k: &'src str, v: unitsol::Matrai) {
         self.memory.insert(k, v);
     }
-    pub fn execute_str(
-        &mut self,
-        s: &'src str,
-    ) -> Result<(ExecutionResult, Vec<String>), Error<'src>> {
+    pub fn execute_str(&mut self, s: &'src str) -> Result<ExecutionResult, Error<'src>> {
         let tokens = tokenize::Tokenizer::from(s);
         let mut ops = parser::parse(tokens, &mut self.memory)?;
         ops = self.ingest(ops);
         return self.execute_tape(ops);
     }
-    pub fn execute_tape(
-        &mut self,
-        ops: Vec<Op>,
-    ) -> Result<(ExecutionResult, Vec<String>), Error<'src>> {
+    pub fn execute_tape(&mut self, ops: Vec<Op>) -> Result<ExecutionResult, Error<'src>> {
         let mut tape = ops.iter();
         let mut aks = unitsol::Aksara::zero();
         let mut mat: unitsol::Matrai = 0;
-        let mut fields: Vec<String> = vec![];
         while let Some(op) = tape.next() {
             match op {
                 Op::TAL(u) => {
@@ -80,18 +76,18 @@ impl<'src> Interpreter<'src> {
                 }
                 Op::INSPECT(s) => {
                     if let Some(u) = self.memory.get(s.as_str()) {
-                        fields.push(format!("inspect {s}: {u}"));
+                        let _ = write!(self.stdout, "inspect {s}: {u}");
                     } else {
                         return Err(Error::environment(format!("undefined seq: {}", s)));
                     }
                 }
                 Op::RESET => {
                     self.running_count = ExecutionResult::default();
-                    fields.push("reset running count".to_string());
+                    let _ = write!(self.stdout, "reset running count");
                 }
                 Op::DELETE(s) => {
                     if let Some(_) = self.memory.remove_entry(s.as_str()) {
-                        fields.push(format!("removed symbol: {}", s));
+                        let _ = write!(self.stdout, "removed symbol: {}", s);
                     } else {
                         return Err(Error::GlobalError(format!(
                             "failed to remove symbol: {}",
@@ -101,7 +97,13 @@ impl<'src> Interpreter<'src> {
                 }
             }
         }
-        return Ok((ExecutionResult::new(mat, aks), fields));
+        // write out result
+        let res = ExecutionResult::new(mat, aks);
+        let _ = writeln!(self.stdout, "current: {}", res);
+        self.running_count.add(res);
+        let _ = writeln!(self.stdout, "global: {}", self.running_count);
+        let _ = writeln!(self.stdout, "ava: {}", self.running_ava());
+        return Ok(res);
     }
     fn chk_tal_def(&self) -> Result<(), Error<'src>> {
         if self.talam.is_none() {

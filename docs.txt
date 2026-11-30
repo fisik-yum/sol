@@ -19,10 +19,7 @@ constructs in the future.
 ---------------
 Invocation of the runtime is quite simple. 
 The argument 'f' supplies a sol file to the 
-engine, while arguments 'm' and 'a' print 
-out statistics. It is worth noting that the 
-avartana calculation code is incomplete and 
-can yield incorrect results.
+engine
 
 2. SYNTAX.
 ----------
@@ -84,6 +81,16 @@ It is worth noting that both annotations cannot be invoked
 inside a container. This is to avoid unnecessary design 
 cases when it comes to the execution engine.
 
+4. INTERACTIVE MODE
+----------
+Interactive mode can be invoked with "-r". This creates 
+a REPL environment for testing and prototyping,
+
+4a. INTERACTIVE FEATURES
+----------
+rst - reset global counter
+ins - inspect a sequence
+del - delete a sequence
 Z. FOOTNOTES
 -------------
 document last updated 2026-10-30 11:13
