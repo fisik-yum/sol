@@ -3,26 +3,26 @@ use std::iter::Peekable;
 
 use crate::sys::tokenize::{Token, Tokenizer};
 use crate::sys::warnings::Error;
-pub enum Op {
+pub enum Op<'src> {
     TAL(u64),
     NAD(unitsol::Matrai),
-    FN(String),
+    FN(&'src str),
     BLOCK(unitsol::Matrai),
-    INSPECT(String),
+    INSPECT(&'src str),
     RESET,
-    DELETE(String),
+    DELETE(&'src str),
 }
 
-impl Op {
-    pub fn is_interactive(&self)->bool{
-        return matches!(self,Op::INSPECT(_)|Op::RESET|Op::DELETE(_))
+impl<'src> Op<'src> {
+    pub fn is_interactive(&self) -> bool {
+        return matches!(self, Op::INSPECT(_) | Op::RESET | Op::DELETE(_));
     }
 }
 
 pub fn parse<'src>(
     tokenizer: Tokenizer<'src>,
     mem: &mut HashMap<&'src str, unitsol::Matrai>,
-) -> Result<Vec<Op>, Error<'src>> {
+) -> Result<Vec<Op<'src>>, Error<'src>> {
     let mut tok_stream = tokenizer.peekable();
     let iter = tok_stream.by_ref();
     // builds the bytecode "tape"
@@ -72,7 +72,7 @@ pub fn parse<'src>(
     Ok(tape)
 }
 
-fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
+fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op<'p>, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
         let val: u64 = span.text().parse().unwrap(); // TODO: remove unwrap
@@ -80,7 +80,7 @@ fn parse_tal<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     }
     return Err(fallback_error(iter));
 }
-fn parse_nad<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
+fn parse_nad<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op<'p>, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
         let val: u64 = span.text().parse().unwrap(); // TODO: remove unwrap
@@ -89,25 +89,25 @@ fn parse_nad<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
     return Err(fallback_error(iter));
 }
 
-fn parse_fig<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
+fn parse_fig<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op<'p>, Error<'p>> {
     if let Some(span) = iter.next_if(|x| x.is(Token::Figure)) {
         let val: u64 = span.text().parse().unwrap();
         return Ok(Op::BLOCK(val));
     }
     return Err(fallback_error(iter));
 }
-fn parse_fcl<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
+fn parse_fcl<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op<'p>, Error<'p>> {
     if let Some(span) = iter.next_if(|x| x.is(Token::Literal)) {
         let val: &str = span.text();
-        return Ok(Op::FN(val.to_string()));
+        return Ok(Op::FN(val));
     }
     return Err(fallback_error(iter));
 }
-fn parse_ins<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op, Error<'p>> {
+fn parse_ins<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<Op<'p>, Error<'p>> {
     iter.next();
     if let Some(span) = iter.next_if(|x| x.is(Token::Literal)) {
         let val: &str = span.text();
-        return Ok(Op::INSPECT(val.to_string()));
+        return Ok(Op::INSPECT(val));
     }
     return Err(fallback_error(iter));
 }

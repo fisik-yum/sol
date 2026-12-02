@@ -22,8 +22,13 @@ impl<'e> REPL<'e> {
             match sig {
                 Ok(Signal::Success(read)) => {
                     let leaked_str: &'static str = Box::leak(read.into_boxed_str());
-                    if let Err(e) = self.interpreter.execute_str(leaked_str) {
-                        eprintln!("{:?}", e);
+                    match self.interpreter.execute_str(leaked_str) {
+                        Ok(res) => {
+                            let _ = print!("(current: {}) ", res);
+                            let _ = print!("(global: {}) ", self.interpreter.running_count);
+                            let _ = println!("(ava: {})", self.interpreter.running_ava());
+                        }
+                        Err(e) => eprintln!("{:?}", e),
                     }
                 }
                 Ok(Signal::CtrlC(_)) => {

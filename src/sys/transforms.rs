@@ -1,7 +1,7 @@
 use crate::sys::{parser, warnings::Error};
 
 pub trait Transform {
-    fn mutate<'m>(&self, root: Vec<parser::Op>) -> Result<Vec<parser::Op>, Error<'m>>;
+    fn mutate<'m>(&self, root: Vec<parser::Op<'m>>) -> Result<Vec<parser::Op<'m>>, Error<'m>>;
 }
 
 pub struct RemoveInteractive;
@@ -12,7 +12,7 @@ impl RemoveInteractive {
     }
 }
 impl Transform for RemoveInteractive {
-    fn mutate<'m>(&self, root: Vec<parser::Op>) -> Result<Vec<parser::Op>, Error<'m>> {
+    fn mutate<'m>(&self, root: Vec<parser::Op<'m>>) -> Result<Vec<parser::Op<'m>>, Error<'m>> {
         let f = root.into_iter().filter(|op| !op.is_interactive());
         let ret: Vec<parser::Op> = f.collect();
         Ok(ret)

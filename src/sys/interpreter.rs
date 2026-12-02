@@ -30,7 +30,7 @@ impl<'src> Interpreter<'src> {
         self.pipeline.push(stage);
     }
 
-    fn ingest(&self, mut input: Vec<Op>) -> Vec<Op> {
+    fn ingest(&self, mut input: Vec<Op<'src>>) -> Vec<Op<'src>> {
         for stage in self.pipeline.as_slice() {
             input = stage.mutate(input).unwrap();
         }
@@ -45,7 +45,7 @@ impl<'src> Interpreter<'src> {
         ops = self.ingest(ops);
         return self.execute_tape(ops);
     }
-    pub fn execute_tape(&mut self, ops: Vec<Op>) -> Result<ExecutionResult, Error<'src>> {
+    pub fn execute_tape(&mut self, ops: Vec<Op<'src>>) -> Result<ExecutionResult, Error<'src>> {
         let mut tape = ops.iter();
         let mut aks = unitsol::Aksara::zero();
         let mut mat: unitsol::Matrai = 0;
@@ -67,7 +67,7 @@ impl<'src> Interpreter<'src> {
                 }
                 Op::FN(s) => {
                     self.chk_tal_def()?;
-                    if let Some(u) = self.memory.get(s.as_str()) {
+                    if let Some(u) = self.memory.get(s) {
                         mat = mat + *u;
                         aks = aks + unitsol::Aksara::from_matrai(*u, self.nadai)
                     } else {
@@ -75,19 +75,19 @@ impl<'src> Interpreter<'src> {
                     }
                 }
                 Op::INSPECT(s) => {
-                    if let Some(u) = self.memory.get(s.as_str()) {
-                        let _ = write!(self.stdout, "inspect {s}: {u}");
+                    if let Some(u) = self.memory.get(s) {
+                        let _ = writeln!(self.stdout, "inspect {s}: {u}");
                     } else {
                         return Err(Error::environment(format!("undefined seq: {}", s)));
                     }
                 }
                 Op::RESET => {
                     self.running_count = ExecutionResult::default();
-                    let _ = write!(self.stdout, "reset running count");
+                    let _ = writeln!(self.stdout, "reset running count");
                 }
                 Op::DELETE(s) => {
-                    if let Some(_) = self.memory.remove_entry(s.as_str()) {
-                        let _ = write!(self.stdout, "removed symbol: {}", s);
+                    if let Some(_) = self.memory.remove_entry(s) {
+                        let _ = writeln!(self.stdout, "removed symbol: {}", s);
                     } else {
                         return Err(Error::GlobalError(format!(
                             "failed to remove symbol: {}",
@@ -99,10 +99,7 @@ impl<'src> Interpreter<'src> {
         }
         // write out result
         let res = ExecutionResult::new(mat, aks);
-        let _ = writeln!(self.stdout, "current: {}", res);
         self.running_count.add(res);
-        let _ = writeln!(self.stdout, "global: {}", self.running_count);
-        let _ = writeln!(self.stdout, "ava: {}", self.running_ava());
         return Ok(res);
     }
     fn chk_tal_def(&self) -> Result<(), Error<'src>> {

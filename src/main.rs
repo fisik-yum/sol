@@ -27,11 +27,16 @@ fn main() -> Result<()> {
             let mut env = sol::Interpreter::new();
             let p = Path::new(file_name.as_str());
             let file_content = fs::read(p).context("failed to read file")?;
-            if let Err(e) = env.execute_str(
+            match env.execute_str(
                 str::from_utf8(file_content.as_slice()).context("failed to read file contents")?,
             ) {
-                eprintln!("{}", e);
-                std::process::exit(1);
+                std::result::Result::Ok(res) => {
+                    println!("{}", res)
+                }
+                Err(e) => {
+                    eprintln!("{}", e);
+                    std::process::exit(1);
+                }
             }
             let mut rep = repl::REPL::new(env);
             if let Err(e) = rep.run() {
