@@ -69,22 +69,20 @@ impl<'s> Span<'s> {
     }
 }
 
-// TODO: move this implementation to Span
-impl std::fmt::Display for Token {
+impl std::fmt::Display for Span<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let _ = write!(f, "token ");
-        match self {
-            Self::Seq => write!(f, "seq"),
-            Self::Sol => write!(f, "sol"),
-            Self::Tal => write!(f, "tal"),
-            Self::Nad => write!(f, "nad"),
-            Self::Literal => write!(f, "ident()",),
-            Self::Figure => write!(f, "figure()"),
-            Self::Control => write!(f, "control"),
-
-            Self::Inspect => write!(f, "inspect"),
-            Self::Reset => write!(f, "reset"),
-            Self::Delete => write!(f, "reset"),
+        match self.token() {
+            Token::Seq => write!(f, "seq"),
+            Token::Sol => write!(f, "sol"),
+            Token::Tal => write!(f, "tal"),
+            Token::Nad => write!(f, "nad"),
+            Token::Inspect => write!(f, "ins"),
+            Token::Reset => write!(f, "rst"),
+            Token::Delete => write!(f, "del"),
+            _ => {
+                write!(f, "{}", self.text())
+            }
         }
     }
 }
