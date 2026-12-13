@@ -17,14 +17,17 @@ pub struct Interpreter<'src> {
 }
 impl<'src> Interpreter<'src> {
     pub fn new() -> Self {
-        Self {
+        let mut ret = Self {
             memory: HashMap::new(),
             pipeline: vec![],
             running_count: ExecutionResult::new(0, unitsol::Aksara::zero()),
             nadai: 4u64,
             talam: None,
             stdout: std::io::stdout(),
-        }
+        };
+        let r = ret.execute_str(crate::sys::std::LIBSOL);
+        println!("{:?}",ret.memory);
+        ret
     }
     pub fn add_transform(&mut self, stage: Box<dyn Transform>) {
         self.pipeline.push(stage);
