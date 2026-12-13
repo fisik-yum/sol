@@ -1,7 +1,7 @@
-use crate::sys::parser::{self, Op};
-use crate::sys::tokenize;
-use crate::sys::transforms::Transform;
-use crate::sys::warnings::Error;
+use crate::internal::parser::{self, Op};
+use crate::internal::tokenize;
+use crate::internal::transforms::Transform;
+use crate::internal::warnings::Error;
 use std::collections::HashMap;
 use std::fmt::Display;
 use std::io::Write;
@@ -25,8 +25,8 @@ impl<'src> Interpreter<'src> {
             talam: None,
             stdout: std::io::stdout(),
         };
-        let r = ret.execute_str(crate::sys::std::LIBSOL);
-        println!("{:?}",ret.memory);
+        let _ = ret.execute_str(crate::internal::std::LIBSOL);
+        println!("{:?}", ret.memory);
         ret
     }
     pub fn add_transform(&mut self, stage: Box<dyn Transform>) {

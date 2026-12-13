@@ -1,6 +1,6 @@
 use reedline::{DefaultPrompt, Reedline, Signal};
 use sol::Interpreter;
-use sol::sys::warnings::Error;
+use sol::internal::warnings::Error;
 
 pub struct REPL<'e> {
     engine: Reedline,

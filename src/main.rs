@@ -1,6 +1,6 @@
 use anyhow::{Context, Ok, Result};
 use clap::Parser;
-use sol::sys::transforms;
+use sol::internal::transforms;
 mod repl;
 use std::time;
 use std::{fs, path::Path};

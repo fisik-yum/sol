@@ -1,4 +1,4 @@
-use crate::sys::{parser, warnings::Error};
+use crate::internal::{parser, warnings::Error};
 
 pub trait Transform {
     fn mutate<'m>(&self, root: Vec<parser::Op<'m>>) -> Result<Vec<parser::Op<'m>>, Error<'m>>;

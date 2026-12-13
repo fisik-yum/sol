@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::iter::Peekable;
 
-use crate::sys::tokenize::{Token, Tokenizer};
-use crate::sys::warnings::Error;
+use crate::internal::tokenize::{Token, Tokenizer};
+use crate::internal::warnings::Error;
 pub enum Op<'src> {
     TAL(u64),
     NAD(unitsol::Matrai),

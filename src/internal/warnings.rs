@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use crate::sys::tokenize::Span;
+use crate::internal::tokenize::Span;
 
 #[derive(Debug)]
 pub enum Error<'src> {
