@@ -21,7 +21,7 @@ Invocation of the runtime is quite simple.
 The argument 'f' supplies a sol file to the 
 engine
 
-2. SYNTAX.
+2a. SYNTAX
 ----------
 The basic unit of annotation is the Figure, 
 or a single number describing the syllable, 
@@ -63,6 +63,18 @@ they cannot encompass other sequence declarations inside.
 In addition, they cannot recursively call other sequences.
 
 Notating outside of a sequence definition is permitted.
+
+2b. EXTENDED SYNTAX
+----------
+The sol runtime loads libsol, a set of common sequences into 
+the symbol table. These represent common patterns and units 
+that can be used in a sequence-less manner, i.e they cannot 
+be used inside sequences due to language limitations.
+
+Ideally, you would use libsol definitions when an explicit 
+notation of sollu is needed.
+
+Please see ./data/lib.sol for the full list of definitions.
 
 3. ADDITIONAL CONSTRUCTS AND QUIRKS
 ----------
