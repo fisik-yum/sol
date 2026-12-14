@@ -26,7 +26,6 @@ impl<'src> Interpreter<'src> {
             stdout: std::io::stdout(),
         };
         let _ = ret.execute_str(crate::internal::std::LIBSOL);
-        println!("{:?}", ret.memory);
         ret
     }
     pub fn add_transform(&mut self, stage: Box<dyn Transform>) {
