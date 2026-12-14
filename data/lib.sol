@@ -30,6 +30,7 @@ seq ThaKa {2}
 seq GuGu {2}
 seq NaKa {2}
 seq NaKa {2}
+seq DhiNa {2}
 
 // common verbs
 seq ThaKiTa {3}
