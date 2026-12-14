@@ -17,6 +17,7 @@ seq Ri {2}
 seq Ka {2}
 seq Na {2}
 seq Dhim {2}
+seq Tham {2}
 
 seq Thaaku {3}
 seq Kaaku {3}
