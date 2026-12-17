@@ -23,6 +23,7 @@ seq Thaaku {3}
 seq Kaaku {3}
 seq Dheeku {3}
 seq Meeku {3}
+seq Dhongu {3}
 
 // condensed
 seq KiTa {2}

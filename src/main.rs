@@ -60,7 +60,7 @@ fn main() -> Result<()> {
                     std::process::exit(1);
                 }
             };
-            println!("{}", res);
+            println!("{} | {}", res, env.running_ava());
             let duration = (time::Instant::now() - start).as_micros();
             println!(
                 "finished executing {} in {} microseconds",
