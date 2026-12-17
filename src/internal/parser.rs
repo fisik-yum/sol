@@ -63,7 +63,7 @@ pub fn parse<'src>(
                     in_gap = !in_gap;
                     iter.next();
                 } else {
-                    return Err(Error::ParseError(*span));
+                    return Err(Error::parser("non-gap control token encountered", *span));
                 }
             }
             _ => {}
@@ -122,7 +122,7 @@ fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<(&'p str, u64), E
                     iter.next();
                     return Ok((mark.text(), seq));
                 } else if span.text() == "{" && span.is(Token::Control) {
-                    return Err(Error::parser(*span));
+                    return Err(Error::parser("orphan control character", *span));
                 }
                 match span.token() {
                     Token::Figure => {
@@ -136,7 +136,7 @@ fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<(&'p str, u64), E
                         iter.next();
                     }
                     _ => {
-                        return Err(Error::parser(*span));
+                        return Err(Error::parser("token forbidden in sequence", *span));
                     }
                 }
             }
@@ -146,7 +146,7 @@ fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<(&'p str, u64), E
 }
 fn fallback_error<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Error<'p> {
     if let Some(err_token) = iter.next() {
-        return Error::parser(err_token);
+        return Error::parser("unexpected error", err_token);
     }
     return Error::global("Parser: token stream ended abruptly.".to_string());
 }

@@ -4,7 +4,7 @@ use crate::internal::tokenize::Span;
 
 #[derive(Debug)]
 pub enum Error<'src> {
-    ParseError(Span<'src>),
+    ParseError { msg: &'src str, span: Span<'src> },
     EnvironmentError(String),
     GlobalError(String),
 }
@@ -15,12 +15,13 @@ impl Display for Error<'_> {
             Self::EnvironmentError(s) => {
                 write!(f, "Environment => {}", s)
             }
-            Self::ParseError(s) => {
-                let (row, col) = s.to_line();
-                let segment = s.to_line_segment(row);
-                let _ = writeln!(f, "Error parsing on line {}:{}", row, col);
-                let _ = writeln!(f, "{}", segment.trim_end());
-                write!(f, "{}^ Error encountered here", " ".repeat(col - 1))
+            Self::ParseError { msg, span } => {
+                let (row, col) = span.to_line();
+                let segment = span.to_line_segment(row);
+                writeln!(f, "Error parsing on line {}:{}", row, col)?;
+                writeln!(f, "{}", segment.trim_end())?;
+                writeln!(f, "{}^ Error encountered here", " ".repeat(col - 1))?;
+                write!(f, "Error: {}", msg)
             }
             Self::GlobalError(s) => {
                 write!(f, "Global => {}", s)
@@ -29,8 +30,8 @@ impl Display for Error<'_> {
     }
 }
 impl<'src> Error<'src> {
-    pub fn parser(span: Span<'src>) -> Self {
-        return Self::ParseError(span);
+    pub fn parser(msg: &'src str, span: Span<'src>) -> Self {
+        return Self::ParseError { msg, span };
     }
     pub fn environment(msg: String) -> Self {
         return Self::EnvironmentError(msg);
