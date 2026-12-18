@@ -1,9 +1,14 @@
+WARNING: This project is considered to be in a 
+"stable" state, meaning that it is considered 
+good for daily use. New features are planned 
+but they will be considered experiments.
+
+
 Sol
 ===
 Sol is a very experimental system to enable 
 organization and archival of south indian 
 percussion pieces.
-
 
 Syntax is largely based off my own extended 
 notation system. For the most part, 
