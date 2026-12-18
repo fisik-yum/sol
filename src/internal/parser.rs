@@ -122,7 +122,7 @@ fn parse_seq<'p>(iter: &mut Peekable<Tokenizer<'p>>) -> Result<(&'p str, u64), E
                     iter.next();
                     return Ok((mark.text(), seq));
                 } else if span.text() == "{" && span.is(Token::Control) {
-                    return Err(Error::parser("orphan control character", *span));
+                    return Err(Error::parser("orphan control token", *span));
                 }
                 match span.token() {
                     Token::Figure => {

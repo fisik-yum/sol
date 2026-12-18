@@ -12,8 +12,8 @@ pub enum Error<'src> {
 impl Display for Error<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::EnvironmentError(s) => {
-                write!(f, "Environment => {}", s)
+            Self::EnvironmentError(msg) => {
+                write!(f, "Error: {}", msg)
             }
             Self::ParseError { msg, span } => {
                 let (row, col) = span.to_line();
@@ -24,7 +24,7 @@ impl Display for Error<'_> {
                 write!(f, "Error: {}", msg)
             }
             Self::GlobalError(s) => {
-                write!(f, "Global => {}", s)
+                write!(f, "Error: {}", s)
             }
         }
     }
